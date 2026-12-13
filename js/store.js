@@ -3,7 +3,7 @@
 const S = (() => {
   const DB_NAME = 'ong-cham-chi-don-in';
   // Địa chỉ cổng dữ liệu (không bí mật; muốn vào phải có khóa API nhập trên từng máy)
-  const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz6fPxaL6aySJ_CPKmr4yqQJOfb1JEfO1G1GJsgQsd8SZDmA9V7ghqqJDVQEpZn0Q/exec';
+  const DEFAULT_URL = (location.hostname === 'localhost' ? location.origin + '/exec' : 'https://script.google.com/macros/s/AKfycbz6fPxaL6aySJ_CPKmr4yqQJOfb1JEfO1G1GJsgQsd8SZDmA9V7ghqqJDVQEpZn0Q/exec');
   let db = null;
   const st = {
     base: null,          // ảnh chụp lần tải gần nhất từ máy chủ
@@ -163,7 +163,7 @@ const S = (() => {
 
   /* ---------- gọi máy chủ ---------- */
   async function call(action, payload) {
-    if (!st.cfg.url || !st.cfg.key) throw Object.assign(new Error('Chưa nhập địa chỉ máy chủ và khóa'), { offline: true });
+    if (!st.cfg.url || (!st.cfg.key && action !== 'pairClaim')) throw Object.assign(new Error('Chưa nhập địa chỉ máy chủ và khóa'), { offline: true });
     let r;
     try {
       r = await fetch(st.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: st.cfg.key, action }, payload || {})), redirect: 'follow' });
@@ -275,7 +275,15 @@ const S = (() => {
     await tx('kv', 'readwrite', (s) => s.clear()); await tx('queue', 'readwrite', (s) => s.clear()); await tx('blobs', 'readwrite', (s) => s.clear());
     st.base = null; st.queue = []; st.failed = []; st.cfg = { url: DEFAULT_URL, key: '' }; st.lastSync = ''; rebuild();
   }
+  /** Máy mới: nhập mã 6 số tạo từ máy đã kết nối để nhận khóa. */
+  async function pair(code) {
+    if (!st.cfg.url) st.cfg.url = DEFAULT_URL;
+    const r = await call('pairClaim', { code });
+    if (r.error) throw new Error(r.error);
+    await setCfg(st.cfg.url, r.key); sync(); return true;
+  }
+  const pairStart = () => call('pairStart');
   async function clearFailed() { st.failed = []; await kvSet('failed', []); emit(); }
 
-  return { st, init, op, sync, addFile, localUrl, setCfg, test, clearAll, clearFailed, on: (f) => listeners.push(f), applyLocal, empty };
+  return { st, init, op, sync, pair, pairStart, addFile, localUrl, setCfg, test, clearAll, clearFailed, on: (f) => listeners.push(f), applyLocal, empty };
 })();

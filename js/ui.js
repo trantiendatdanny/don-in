@@ -163,7 +163,7 @@ V[''] = () => {
   });
   moc.sort((a, b) => (a.d < b.d ? -1 : 1));
   const h = new Date().getHours(); const hi = h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
-  const noCfg = !S.st.cfg.key ? '<div class="banner info">Chưa kết nối Google Sheet. App vẫn dùng được trên máy này, dữ liệu sẽ gửi lên khi bạn <a href="#/cai-dat">nhập khóa API</a>.</div>' : '';
+  const noCfg = !S.st.cfg.key ? '<div class="banner info">Chưa kết nối Google Sheet. App vẫn dùng được trên máy này, dữ liệu sẽ gửi lên khi bạn <a href="#/cai-dat">nhập mã ghép hoặc khóa API</a>.</div>' : '';
   return {
     title: hi + ' 🐝',
     html: noCfg + '<div class="kpis">' +
@@ -709,7 +709,9 @@ V['cai-dat'] = () => {
       '<div class="sum"><span class="muted">Thay đổi chờ gửi</span><b>' + s.queue.length + '</b></div>' + (s.error ? '<div class="banner err">' + esc(s.error) + '</div>' : '') +
       (s.failed.length ? '<div class="banner warn"><b>' + s.failed.length + ' thay đổi bị máy chủ từ chối</b>' + s.failed.slice(0, 6).map((f) => '<div class="tiny">' + esc(f.op.type) + ' ' + esc(f.op.id || (f.op.f && f.op.f.id) || f.op.orderId || '') + ': ' + esc(f.error) + '</div>').join('') + '<button class="btn sm" style="margin-top:8px" data-act="clearFailed">Đã xem, ẩn đi</button></div>' : '') +
       '<div class="row wrap" style="margin-top:10px"><button class="btn sm" data-act="sync">Đồng bộ ngay</button>' + (d.sheetUrl ? '<a class="btn sm" href="' + esc(d.sheetUrl) + '" target="_blank" rel="noopener">' + icon('sheet') + ' Mở Google Sheet</a>' : '') + '</div></div></div>' +
-      '<div class="stack"><div class="card"><h2>Giao diện</h2><div class="seg" style="width:100%">' + [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(([k, t]) => '<button class="' + (THEME.get() === k ? 'on' : '') + '" data-act="setTheme" data-v="' + k + '" style="flex:1">' + t + '</button>').join('') + '</div></div><div class="card"><h2>Cài app lên điện thoại / máy tính</h2>' + (window.__bip ? '<button class="btn pri block" data-act="install">Cài app ngay</button>' : '') +
+      '<div class="stack">' + (s.cfg.key ? '<div class="card"><h2>Kết nối điện thoại / máy khác</h2><p class="small muted" style="margin-top:0">Tạo mã 6 số, rồi trên máy kia mở app, vào Cài đặt và nhập mã. Mã dùng được 30 phút, một lần.</p><div id="paircode"></div><button class="btn block" data-act="pairStart">Tạo mã ghép</button></div>'
+        : '<div class="card" style="border-color:var(--honey)"><h2>Có mã ghép 6 số?</h2><p class="small muted" style="margin-top:0">Nhập mã tạo từ máy đã kết nối, app tự điền khóa.</p><div class="row"><input name="pair" inputmode="numeric" maxlength="7" placeholder="vd 482913" class="grow" style="font-size:22px;letter-spacing:4px;text-align:center"><button class="btn pri" data-act="pair">Kết nối</button></div><div id="pairres" class="small" style="margin-top:8px"></div></div>') +
+      '<div class="card"><h2>Giao diện</h2><div class="seg" style="width:100%">' + [['auto', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(([k, t]) => '<button class="' + (THEME.get() === k ? 'on' : '') + '" data-act="setTheme" data-v="' + k + '" style="flex:1">' + t + '</button>').join('') + '</div></div><div class="card"><h2>Cài app lên điện thoại / máy tính</h2>' + (window.__bip ? '<button class="btn pri block" data-act="install">Cài app ngay</button>' : '') +
       '<p class="small" style="margin-bottom:0"><b>iPhone (Safari):</b> bấm nút Chia sẻ, chọn "Thêm vào MH chính".<br><b>Android (Chrome):</b> bấm ⋮, chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".<br><b>Máy tính (Chrome/Edge):</b> bấm biểu tượng cài đặt ở cuối thanh địa chỉ.</p><p class="tiny muted">Sau khi cài, app mở được cả khi không có mạng.</p></div>' +
       '<div class="card"><h2>Dữ liệu trên máy này</h2><p class="small muted" style="margin-top:0">' + d.orders.length + ' đơn, ' + d.customers.length + ' khách, ' + d.files.length + ' file. Dữ liệu gốc nằm trong Google Sheet.</p><button class="btn danger" data-act="wipe">Xóa dữ liệu trên máy</button></div>' +
       '<p class="tiny muted">Ong Chăm Chỉ · Quản lý đơn in · bản 2.0</p></div></div>',
@@ -717,6 +719,8 @@ V['cai-dat'] = () => {
       test: async () => { const r = $('#testres'); r.textContent = 'Đang kiểm tra...'; try { await S.test($('[name=url]').value, $('[name=key]').value); r.innerHTML = '<span style="color:var(--green)">Kết nối được.</span>'; } catch (e) { r.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; } },
       save: async () => { await S.setCfg($('[name=url]').value, $('[name=key]').value); toast('Đã lưu, đang đồng bộ...'); S.sync(); },
       clearFailed: () => S.clearFailed(),
+      pairStart: async (el) => { el.disabled = true; try { const r = await S.pairStart(); $('#paircode').innerHTML = '<div style="font-size:40px;font-weight:700;letter-spacing:8px;text-align:center;color:var(--brown-2);margin:6px 0 10px">' + esc(r.code) + '</div><p class="tiny muted" style="text-align:center">Hết hạn sau ' + r.phut + ' phút</p>'; } catch (e) { toast(e.message); } el.disabled = false; },
+      pair: async (el) => { const v = $('[name=pair]').value.replace(/\D/g, ''); const out = $('#pairres'); if (v.length !== 6) { out.textContent = 'Mã gồm 6 chữ số.'; return; } el.disabled = true; out.textContent = 'Đang kết nối...'; try { await S.pair(v); toast('Đã kết nối, đang tải dữ liệu'); go('#/'); } catch (e) { out.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; el.disabled = false; } },
       setTheme: (el) => { THEME.set(el.dataset.v); R(); },
       install: async () => { const p = window.__bip; window.__bip = null; p.prompt(); R(); },
       wipe: async () => {
