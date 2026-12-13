@@ -1,5 +1,5 @@
 /* Cho app mở được khi không có mạng: lưu sẵn vỏ app; dữ liệu nằm trong IndexedDB. */
-const VERSION = 'don-in-v2.0.1';
+const VERSION = 'don-in-v2.0.2';
 const SHELL = ['./', 'index.html', 'app.css', 'js/logic.js', 'js/store.js', 'js/ui.js', 'manifest.webmanifest',
   'icons/favicon.svg', 'icons/favicon.ico', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

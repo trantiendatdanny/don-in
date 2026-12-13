@@ -2,6 +2,8 @@
 'use strict';
 const S = (() => {
   const DB_NAME = 'ong-cham-chi-don-in';
+  // Địa chỉ cổng dữ liệu (không bí mật; muốn vào phải có khóa API nhập trên từng máy)
+  const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz6fPxaL6aySJ_CPKmr4yqQJOfb1JEfO1G1GJsgQsd8SZDmA9V7ghqqJDVQEpZn0Q/exec';
   let db = null;
   const st = {
     base: null,          // ảnh chụp lần tải gần nhất từ máy chủ
@@ -252,7 +254,7 @@ const S = (() => {
 
   async function init() {
     db = await open();
-    st.cfg = (await kvGet('cfg')) || { url: '', key: '' };
+    st.cfg = (await kvGet('cfg')) || { url: DEFAULT_URL, key: '' };
     st.base = (await kvGet('base')) || null;
     st.lastSync = (await kvGet('lastSync')) || '';
     st.failed = (await kvGet('failed')) || [];
@@ -261,8 +263,8 @@ const S = (() => {
     window.addEventListener('online', () => { st.online = true; emit(); sync(); });
     window.addEventListener('offline', () => { st.online = false; emit(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon(300); });
-    setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine && st.cfg.url) sync(); }, 90000);
-    if (st.cfg.url && navigator.onLine) sync();
+    setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine && st.cfg.key) sync(); }, 90000);
+    if (st.cfg.key && navigator.onLine) sync();
   }
   async function setCfg(url, key) { st.cfg = { url: String(url || '').trim(), key: String(key || '').trim() }; await kvSet('cfg', st.cfg); }
   async function test(url, key) {
@@ -271,7 +273,7 @@ const S = (() => {
   }
   async function clearAll() {
     await tx('kv', 'readwrite', (s) => s.clear()); await tx('queue', 'readwrite', (s) => s.clear()); await tx('blobs', 'readwrite', (s) => s.clear());
-    st.base = null; st.queue = []; st.failed = []; st.cfg = { url: '', key: '' }; st.lastSync = ''; rebuild();
+    st.base = null; st.queue = []; st.failed = []; st.cfg = { url: DEFAULT_URL, key: '' }; st.lastSync = ''; rebuild();
   }
   async function clearFailed() { st.failed = []; await kvSet('failed', []); emit(); }
 

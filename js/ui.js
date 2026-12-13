@@ -118,7 +118,7 @@ const relDm = (d) => { const r = L.rel(d); return r === L.dm(d) ? r : r + ' (' +
 /* ---------- trạng thái đồng bộ ---------- */
 function syncInfo() {
   const s = S.st; const n = s.queue.length;
-  if (!s.cfg.url) return { cls: 'off', t: 'Chưa kết nối Sheet' };
+  if (!s.cfg.url || !s.cfg.key) return { cls: 'off', t: 'Chưa nhập khóa' };
   if (s.syncing) return { cls: 'wait run', t: 'Đang đồng bộ' };
   if (!s.online) return { cls: 'off', t: 'Offline' + (n ? ' · ' + n + ' chờ gửi' : '') };
   if (s.error) return { cls: 'err', t: 'Lỗi đồng bộ' + (n ? ' · ' + n + ' chờ' : '') };
@@ -163,7 +163,7 @@ V[''] = () => {
   });
   moc.sort((a, b) => (a.d < b.d ? -1 : 1));
   const h = new Date().getHours(); const hi = h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
-  const noCfg = !S.st.cfg.url ? '<div class="banner info">Chưa kết nối Google Sheet. App vẫn dùng được trên máy này, dữ liệu sẽ gửi lên khi bạn <a href="#/cai-dat">nhập địa chỉ máy chủ</a>.</div>' : '';
+  const noCfg = !S.st.cfg.key ? '<div class="banner info">Chưa kết nối Google Sheet. App vẫn dùng được trên máy này, dữ liệu sẽ gửi lên khi bạn <a href="#/cai-dat">nhập khóa API</a>.</div>' : '';
   return {
     title: hi + ' 🐝',
     html: noCfg + '<div class="kpis">' +
@@ -788,7 +788,7 @@ function bind() {
   app.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]'); if (!el || !app.contains(el)) return;
     const a = el.dataset.act;
-    if (a === 'sync') { e.preventDefault(); if (!S.st.cfg.url) go('#/cai-dat'); else { S.sync(); toast('Đang đồng bộ...'); } return; }
+    if (a === 'sync') { e.preventDefault(); if (!S.st.cfg.url || !S.st.cfg.key) go('#/cai-dat'); else { S.sync(); toast('Đang đồng bộ...'); } return; }
     if (a === 'theme') { e.preventDefault(); THEME.set(THEME.isDark() ? 'light' : 'dark'); R(true); return; }
     if (a === 'back') { e.preventDefault(); if (history.length > 1 && document.referrer !== '' || history.state) history.back(); else go(cur.back || '#/'); return; }
     if (cur && cur.on && cur.on[a]) { cur.on[a](el, e); }
